@@ -6,17 +6,15 @@ import { MessageCircle, Send, X } from 'lucide-react';
 /**
  * Nomor WhatsApp Admin untuk widget "Chat Admin".
  *
- * Cara setting nomor admin:
- *  - Local: buat `.env.local` lalu tambahkan:
- *      NEXT_PUBLIC_ADMIN_WA_NUMBER=628xxxxxxxxxx
- *  - Vercel: Project → Settings → Environment Variables → tambahkan
- *      NEXT_PUBLIC_ADMIN_WA_NUMBER  (nilai = nomor, format 628...)
- *    lalu Redeploy.
+ * Nomor admin saat ini: 6285810032452 (dari 085810032452, dikonversi ke format 628...).
  *
- * Nilai di bawah hanya fallback sementara dan WAJIB diganti sebelum deploy.
+ * Bisa di-override via environment variable jika perlu:
+ *  - Local: `.env.local` tambahkan  NEXT_PUBLIC_ADMIN_WA_NUMBER=628xxxxxxxxxx
+ *  - Vercel: Project → Settings → Environment Variables → NEXT_PUBLIC_ADMIN_WA_NUMBER, lalu Redeploy.
+ *
  * Format internasional tanpa '+', '-', spasi, atau angka '0' di depan.
  */
-const ADMIN_WA_NUMBER = (process.env.NEXT_PUBLIC_ADMIN_WA_NUMBER || '6281234567890').replace(/\D/g, '');
+const ADMIN_WA_NUMBER = (process.env.NEXT_PUBLIC_ADMIN_WA_NUMBER || '6285810032452').replace(/\D/g, '');
 
 export default function ChatAdminWidget() {
   const [open, setOpen] = useState(false);
