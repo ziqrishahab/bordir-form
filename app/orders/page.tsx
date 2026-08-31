@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import ChatAdminWidget from '../ChatAdminWidget';
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
@@ -85,8 +86,11 @@ function TrackOrderContent() {
 
 export default function LacakPesanan() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500">Memuat data...</div>}>
-      <TrackOrderContent />
-    </Suspense>
+    <>
+      <Suspense fallback={<div className="p-8 text-center text-slate-500">Memuat data...</div>}>
+        <TrackOrderContent />
+      </Suspense>
+      <ChatAdminWidget />
+    </>
   );
 }
