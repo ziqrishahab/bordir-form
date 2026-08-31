@@ -1,69 +1,197 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+const categoriesConfig = {
+  PUTIH: { label: 'Bordir Putih (Nama Siswa)', placeholder: '(Contoh: HAFSYAH)', color: 'indigo' },
+  PRAMUKA: { label: 'Bordir Pramuka (Nama Cokelat)', placeholder: '(Contoh: FAHRU)', color: 'amber' },
+  LOKASI: { label: 'Bordir Lokasi / Bet Sekolah', placeholder: '(Contoh: SDN KEDOYA 05)', color: 'green' },
+  GUDEP: { label: 'Bordir Gudep (Nomor Ambalan)', placeholder: '(Contoh: 05 - 142)', color: 'red' }
+};
+
+export default function FormPesanan() {
+  const router = useRouter();
+  const [pemesan, setPemesan] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const [active, setActive] = useState({ PUTIH: false, PRAMUKA: false, LOKASI: false, GUDEP: false });
+  const [items, setItems] = useState<Record<string, { ejaan: string, qty: number }[]>>({
+    PUTIH: [{ ejaan: '', qty: 1 }],
+    PRAMUKA: [{ ejaan: '', qty: 1 }],
+    LOKASI: [{ ejaan: '', qty: 1 }],
+    GUDEP: [{ ejaan: '', qty: 1 }]
+  });
+
+  const toggleCategory = (cat: string) => {
+    setActive(prev => ({ ...prev, [cat]: !prev[cat as keyof typeof active] }));
+  };
+
+  const addRow = (cat: string) => {
+    setItems(prev => ({
+      ...prev,
+      [cat]: [...prev[cat], { ejaan: '', qty: 1 }]
+    }));
+  };
+
+  const updateRow = (cat: string, index: number, field: string, value: any) => {
+    setItems(prev => {
+      const newItems = [...prev[cat]];
+      newItems[index] = { ...newItems[index], [field]: value };
+      return { ...prev, [cat]: newItems };
+    });
+  };
+
+  const removeRow = (cat: string, index: number) => {
+    setItems(prev => {
+      const newItems = prev[cat].filter((_, i) => i !== index);
+      if (newItems.length === 0) {
+        setActive(a => ({ ...a, [cat]: false }));
+      }
+      return { ...prev, [cat]: newItems.length ? newItems : [{ ejaan: '', qty: 1 }] };
+    });
+  };
+
+  const formatWA = (input: string) => {
+    let cleaned = input.replace(/\D/g, '');
+    if (cleaned.startsWith('08')) {
+      cleaned = '628' + cleaned.substring(2);
+    }
+    return cleaned;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const rincian: any = { PUTIH: [], PRAMUKA: [], LOKASI: [], GUDEP: [] };
+    let totalItemsAdded = 0;
+
+    Object.keys(active).forEach(catKey => {
+      if (active[catKey as keyof typeof active]) {
+        const validItems = items[catKey].filter(it => it.ejaan.trim() !== '');
+        validItems.forEach(it => {
+          rincian[catKey].push({
+            ejaan: it.ejaan.trim(),
+            qty: parseInt(it.qty as any) || 1
+          });
+          totalItemsAdded++;
+        });
+      }
+    });
+
+    if (totalItemsAdded === 0) {
+      alert('Silakan pilih minimal 1 jenis bordir dan isi ejaan nama.');
+      return;
+    }
+
+    setLoading(true);
+    const formattedWA = formatWA(whatsapp);
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pemesan, whatsapp: formattedWA, rincian })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Gagal menyimpan pesanan');
+      }
+
+      alert('Pesanan berhasil disimpan!');
+      router.push('/orders?wa=' + formattedWA);
+    } catch (err: any) {
+      alert(err.message);
+      setLoading(false);
+    }
+  };
+
+  const getColorClasses = (cat: string) => {
+    switch (cat) {
+      case 'PUTIH': return { border: 'border-slate-200', bgOuter: 'bg-slate-50/50', textChecked: 'text-indigo-600', ring: 'focus:ring-indigo-500', badgeBg: 'bg-indigo-100', badgeText: 'text-indigo-700', expandBg: 'bg-indigo-50/30', btnAdd: 'text-indigo-700 hover:text-indigo-900' };
+      case 'PRAMUKA': return { border: 'border-amber-200/80', bgOuter: 'bg-amber-50/30', textChecked: 'text-amber-600', ring: 'focus:ring-amber-500', badgeBg: 'bg-amber-100', badgeText: 'text-amber-800', expandBg: 'bg-amber-50/40', btnAdd: 'text-amber-800 hover:text-amber-950' };
+      case 'LOKASI': return { border: 'border-emerald-200/80', bgOuter: 'bg-emerald-50/30', textChecked: 'text-emerald-600', ring: 'focus:ring-emerald-500', badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-800', expandBg: 'bg-emerald-50/40', btnAdd: 'text-emerald-800 hover:text-emerald-950' };
+      case 'GUDEP': return { border: 'border-red-200/80', bgOuter: 'bg-red-50/30', textChecked: 'text-red-600', ring: 'focus:ring-red-500', badgeBg: 'bg-red-100', badgeText: 'text-red-800', expandBg: 'bg-red-50/40', btnAdd: 'text-red-800 hover:text-red-950' };
+      default: return { border: 'border-slate-200', bgOuter: 'bg-slate-50', textChecked: 'text-slate-600', ring: 'focus:ring-slate-500', badgeBg: 'bg-slate-100', badgeText: 'text-slate-700', expandBg: 'bg-slate-50', btnAdd: 'text-slate-700 hover:text-slate-900' };
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <section className="space-y-6">
+      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div className="border-b border-slate-100 pb-4">
+          <h2 className="text-xl font-bold text-slate-900">Form Pemesanan Bordir Baru</h2>
+          <p className="text-xs text-slate-500 mt-1">Pilih kategori bordir yang dibutuhkan, centang untuk membuka form input, dan tambahkan baris nama sesuai kebutuhan.</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nama Pemesan<span className="text-rose-500">*</span></label>
+              <input type="text" required placeholder="Contoh: Ibu Rina" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-medium focus:outline-none" value={pemesan} onChange={e => setPemesan(e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nomor WhatsApp <span className="text-rose-500">*</span></label>
+              <input type="text" required placeholder="Contoh: 08123456789" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-medium focus:outline-none" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="space-y-4 pt-2">
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">Pilih & Isi Jenis Bordir Dipesan</label>
+
+            <div className="space-y-3">
+              {Object.keys(categoriesConfig).map((catKey, idx) => {
+                const config = categoriesConfig[catKey as keyof typeof categoriesConfig];
+                const styles = getColorClasses(catKey);
+                const isActive = active[catKey as keyof typeof active];
+
+                return (
+                  <div key={catKey} className={`border ${styles.border} rounded-xl overflow-hidden transition ${styles.bgOuter}`}>
+                    <label className="flex items-center justify-between p-4 cursor-pointer select-none bg-white hover:bg-slate-50 transition border-b border-slate-100">
+                      <div className="flex items-center gap-3">
+                        <input type="checkbox" checked={isActive} onChange={() => toggleCategory(catKey)} className={`w-4 h-4 rounded border-slate-300 cursor-pointer ${styles.textChecked} ${styles.ring}`} />
+                        <span className="text-xs font-bold text-slate-900">{idx + 1}. {config.label}</span>
+                      </div>
+                      <span className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold ${styles.badgeBg} ${styles.badgeText}`}>{catKey}</span>
+                    </label>
+
+                    {isActive && (
+                      <div className={`p-4 border-t border-slate-100 space-y-3 ${styles.expandBg}`}>
+                        <div className="space-y-2">
+                          {items[catKey].map((item, rowIdx) => (
+                            <div key={rowIdx} className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center gap-2">
+                              <input type="text" className="w-full sm:flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" placeholder={config.placeholder} value={item.ejaan} onChange={e => updateRow(catKey, rowIdx, 'ejaan', e.target.value)} />
+                              <div className="flex items-center justify-between sm:justify-start gap-2">
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[11px] text-slate-500">Qty:</span>
+                                  <input type="number" min="1" className="w-16 px-2 py-1 border border-slate-300 rounded-md text-center text-xs font-bold" value={item.qty} onChange={e => updateRow(catKey, rowIdx, 'qty', parseInt(e.target.value) || 1)} />
+                                  <span className="text-[11px] text-slate-500">pcs</span>
+                                </div>
+                                <button type="button" onClick={() => removeRow(catKey, rowIdx)} className="px-2 py-1 text-xs text-rose-600 hover:text-rose-800 font-bold hover:bg-rose-50 rounded transition">
+                                  Hapus
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <button type="button" onClick={() => addRow(catKey)} className={`text-xs font-bold transition flex items-center gap-1 ${styles.btnAdd}`}>
+                          + Tambah Baris {catKey === 'LOKASI' ? 'Lokasi' : catKey === 'GUDEP' ? 'Gudep' : 'Nama'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <button type="submit" disabled={loading} className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition disabled:opacity-50">
+            {loading ? 'Menyimpan...' : 'Kirim Pesanan Baru'}
+          </button>
+        </form>
+      </div>
+    </section>
   );
 }

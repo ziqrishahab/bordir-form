@@ -1,0 +1,103 @@
+import { NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
+
+export async function POST(request: Request) {
+    try {
+        const body = await request.json();
+        const { pemesan, whatsapp, rincian } = body;
+
+        if (!pemesan || !whatsapp || !rincian) {
+            return NextResponse.json({ error: 'Data tidak lengkap!' }, { status: 400 });
+        }
+
+        const { data, error } = await supabase
+            .from('orders')
+            .insert([{ 
+                pemesan, 
+                whatsapp, 
+                rincian, 
+                status: 'Proses'
+            }])
+            .select();
+
+        if (error) throw error;
+
+        return NextResponse.json({ success: true, data }, { status: 201 });
+    } catch (err: any) {
+        return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+}
+
+export async function GET(request: Request) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const whatsapp = searchParams.get('whatsapp');
+
+        let query = supabase.from('orders').select('*').order('created_at', { ascending: false });
+
+        if (whatsapp) {
+            query = query.ilike('whatsapp', `%${whatsapp}%`);
+        }
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        return NextResponse.json({ success: true, data }, { status: 200 });
+    } catch (err: any) {
+        return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+}
+
+export async function PATCH(request: Request) {
+    try {
+        const body = await request.json();
+        const { id, status, pemesan, whatsapp } = body;
+
+        if (!id) {
+            return NextResponse.json({ error: 'ID diperlukan!' }, { status: 400 });
+        }
+
+        const updates: any = {};
+        if (pemesan !== undefined) updates.pemesan = pemesan;
+        if (whatsapp !== undefined) updates.whatsapp = whatsapp;
+        if (status !== undefined) {
+            updates.status = status;
+            updates.selesai_at = status === 'Selesai' ? new Date().toISOString() : null;
+        }
+
+        const { data, error } = await supabase
+            .from('orders')
+            .update(updates)
+            .eq('id', id)
+            .select();
+
+        if (error) throw error;
+
+        return NextResponse.json({ success: true, data }, { status: 200 });
+    } catch (err: any) {
+        return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+}
+
+export async function DELETE(request: Request) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const id = searchParams.get('id');
+
+        if (!id) {
+            return NextResponse.json({ error: 'ID diperlukan!' }, { status: 400 });
+        }
+
+        const { error } = await supabase
+            .from('orders')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+
+        return NextResponse.json({ success: true }, { status: 200 });
+    } catch (err: any) {
+        return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+}
