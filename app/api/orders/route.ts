@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 
 export async function POST(request: Request) {
     try {
+        const supabase = getSupabase();
         const body = await request.json();
         const { pemesan, whatsapp, rincian } = body;
 
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
     try {
+        const supabase = getSupabase();
         const { searchParams } = new URL(request.url);
         const whatsapp = searchParams.get('whatsapp');
 
@@ -51,6 +53,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
     try {
+        const supabase = getSupabase();
         const body = await request.json();
         const { id, status, pemesan, whatsapp } = body;
 
@@ -82,6 +85,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
     try {
+        const supabase = getSupabase();
         const { searchParams } = new URL(request.url);
         const id = searchParams.get('id');
 
