@@ -20,7 +20,7 @@ export default function ChatAdminWidget() {
   const [open, setOpen] = useState(false);
 
   const waLink = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(
-    'Halo admin Toko Bordir Harapan Abah, saya mau bertanya tentang pesanan bordir saya. 😊'
+    'Halo admin Toko Bordir Harapan Abah, saya mau bertanya tentang pesanan bordir saya.'
   )}`;
 
   return (
