@@ -61,7 +61,7 @@ export default function AdminDashboard() {
 
   const checkPin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === '1234') {
+    if (pin === '5658') {
       setIsAuth(true);
       localStorage.setItem('adminAuth', 'true');
     } else {
