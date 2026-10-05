@@ -19,9 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-          <div className="max-w-6xl mx-auto px-4 flex justify-between items-center">
+          <div className="max-w-6xl mx-auto px-4 flex justify-center items-center">
             <p>2026 Toko Seragam Harapan Abah</p>
-            <a href="/admin" className="hover:text-slate-600 transition">-</a>
           </div>
         </footer>
       </body>
