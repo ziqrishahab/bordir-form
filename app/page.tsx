@@ -72,7 +72,8 @@ export default function FormPesanan() {
 
     Object.keys(active).forEach(catKey => {
       if (active[catKey as keyof typeof active]) {
-        const validItems = items[catKey].filter(it => it.ejaan.trim() !== '');
+        // Filter out empty rows (for GUDEP, " - " is considered empty if no numbers)
+        const validItems = items[catKey].filter(it => it.ejaan.replace(/[^a-zA-Z0-9]/g, '').trim() !== '');
         validItems.forEach(it => {
           rincian[catKey].push({
             ejaan: it.ejaan.trim(),
@@ -166,7 +167,23 @@ export default function FormPesanan() {
                         <div className="space-y-2">
                           {items[catKey].map((item, rowIdx) => (
                             <div key={rowIdx} className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center gap-2">
-                              <input type="text" className="w-full sm:flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" placeholder={config.placeholder} value={item.ejaan} onChange={e => updateRow(catKey, rowIdx, 'ejaan', e.target.value)} />
+                              {catKey === 'GUDEP' ? (
+                                <div className="flex w-full sm:flex-1 gap-2 items-center">
+                                  <input type="text" maxLength={2} className="w-16 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-red-500 text-center font-mono" placeholder="05" value={item.ejaan.includes('-') ? item.ejaan.split('-')[0].trim() : item.ejaan.trim()} onChange={e => {
+                                    const val1 = e.target.value.replace(/\D/g, '');
+                                    const val2 = item.ejaan.includes('-') ? item.ejaan.split('-')[1].trim() : '';
+                                    updateRow(catKey, rowIdx, 'ejaan', `${val1} - ${val2}`);
+                                  }} />
+                                  <span className="text-slate-400 font-bold">-</span>
+                                  <input type="text" maxLength={3} className="w-20 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-red-500 text-center font-mono" placeholder="142" value={item.ejaan.includes('-') ? item.ejaan.split('-')[1].trim() : ''} onChange={e => {
+                                    const val1 = item.ejaan.includes('-') ? item.ejaan.split('-')[0].trim() : item.ejaan.trim();
+                                    const val2 = e.target.value.replace(/\D/g, '');
+                                    updateRow(catKey, rowIdx, 'ejaan', `${val1} - ${val2}`);
+                                  }} />
+                                </div>
+                              ) : (
+                                <input type="text" className="w-full sm:flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 uppercase" placeholder={config.placeholder} value={item.ejaan} onChange={e => updateRow(catKey, rowIdx, 'ejaan', e.target.value.toUpperCase())} />
+                              )}
                               <div className="flex items-center justify-between sm:justify-start gap-2">
                                 <div className="flex items-center gap-1">
                                   <span className="text-[11px] text-slate-500">Qty:</span>
