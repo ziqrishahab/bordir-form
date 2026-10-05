@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabase } from '@/lib/supabase';
+import { isAdminRequest } from '@/lib/auth';
 
 export async function POST(request: Request) {
     try {
@@ -38,7 +39,9 @@ export async function GET(request: Request) {
         let query = supabase.from('orders').select('*').order('created_at', { ascending: false });
 
         if (whatsapp) {
-            query = query.ilike('whatsapp', `%${whatsapp}%`);
+            // Escape karakter wildcard LIKE agar user tidak bisa abuse pattern matching
+            const sanitized = whatsapp.replace(/[%_\\]/g, '\\$&');
+            query = query.ilike('whatsapp', `%${sanitized}%`);
         }
 
         const { data, error } = await query;
@@ -52,6 +55,11 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+    // Hanya admin yang terautentikasi yang boleh mengubah pesanan
+    if (!isAdminRequest(request)) {
+        return NextResponse.json({ error: 'Akses ditolak. Token admin tidak valid.' }, { status: 401 });
+    }
+
     try {
         const supabase = getSupabase();
         const body = await request.json();
@@ -84,6 +92,11 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+    // Hanya admin yang terautentikasi yang boleh menghapus pesanan
+    if (!isAdminRequest(request)) {
+        return NextResponse.json({ error: 'Akses ditolak. Token admin tidak valid.' }, { status: 401 });
+    }
+
     try {
         const supabase = getSupabase();
         const { searchParams } = new URL(request.url);

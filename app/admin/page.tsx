@@ -53,25 +53,43 @@ export default function AdminDashboard() {
   });
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && localStorage.getItem('adminAuth') === 'true') {
+    if (typeof window !== 'undefined' && localStorage.getItem('adminToken')) {
       setIsAuth(true);
     }
     setIsChecking(false);
   }, []);
 
-  const checkPin = (e: React.FormEvent) => {
+  const checkPin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === '5658') {
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'PIN Salah!');
+        return;
+      }
+      localStorage.setItem('adminToken', data.token);
       setIsAuth(true);
-      localStorage.setItem('adminAuth', 'true');
-    } else {
-      alert('PIN Salah!');
+    } catch {
+      alert('Gagal verifikasi PIN. Coba lagi.');
     }
   };
 
   const lockSession = () => {
     setIsAuth(false);
-    localStorage.removeItem('adminAuth');
+    localStorage.removeItem('adminToken');
+  };
+
+  const getAuthHeaders = (includeContentType = true) => {
+    const headers: Record<string, string> = {
+      'Authorization': `Bearer ${localStorage.getItem('adminToken') || ''}`
+    };
+    if (includeContentType) headers['Content-Type'] = 'application/json';
+    return headers;
   };
 
   const fetchOrders = async () => {
@@ -94,11 +112,12 @@ export default function AdminDashboard() {
   const toggleOrderStatus = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'Proses' ? 'Selesai' : 'Proses';
     try {
-      await fetch('/api/orders', {
+      const res = await fetch('/api/orders', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ id, status: newStatus })
       });
+      if (res.status === 401) { alert('Sesi berakhir, silakan login ulang.'); lockSession(); return; }
       fetchOrders();
     } catch (err) {
       console.error(err);
@@ -108,7 +127,11 @@ export default function AdminDashboard() {
   const deleteOrder = async (id: string) => {
     if (!confirm('Apakah Anda yakin ingin menghapus pesanan ini?')) return;
     try {
-      await fetch(`/api/orders?id=${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/orders?id=${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(false)
+      });
+      if (res.status === 401) { alert('Sesi berakhir, silakan login ulang.'); lockSession(); return; }
       fetchOrders();
     } catch (err) {
       console.error(err);
@@ -119,11 +142,12 @@ export default function AdminDashboard() {
     e.preventDefault();
     try {
       const formattedWA = editModal.wa.replace(/\D/g, '').replace(/^08/, '628');
-      await fetch('/api/orders', {
+      const res = await fetch('/api/orders', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ id: editModal.id, pemesan: editModal.pemesan, whatsapp: formattedWA })
       });
+      if (res.status === 401) { alert('Sesi berakhir, silakan login ulang.'); lockSession(); return; }
       fetchOrders();
       setEditModal({ ...editModal, isOpen: false });
     } catch (err) {
