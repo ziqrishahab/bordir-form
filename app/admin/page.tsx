@@ -9,7 +9,8 @@ const catStyles: Record<string, string> = {
   PUTIH: 'bg-indigo-50 text-indigo-800 border-indigo-200',
   PRAMUKA: 'bg-amber-50 text-amber-900 border-amber-200',
   LOKASI: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-  GUDEP: 'bg-red-50 text-red-900 border-red-200'
+  GUDEP: 'bg-red-50 text-red-900 border-red-200',
+  PMI: 'bg-rose-50 text-rose-900 border-rose-200'
 };
 
 const buildItemBadges = (rincian: any) => {
@@ -183,7 +184,7 @@ export default function AdminDashboard() {
 
   // Analytics Data
   const statusCounts = { Proses: 0, Selesai: 0 };
-  const categoryTotals = { PUTIH: 0, PRAMUKA: 0, LOKASI: 0, GUDEP: 0 };
+  const categoryTotals = { PUTIH: 0, PRAMUKA: 0, LOKASI: 0, GUDEP: 0, PMI: 0 };
 
   orders.forEach(o => {
     statusCounts[o.status as 'Proses' | 'Selesai'] = (statusCounts[o.status as 'Proses' | 'Selesai'] || 0) + 1;
@@ -417,16 +418,17 @@ export default function AdminDashboard() {
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">Volume Output Per Kategori (Pcs)</h4>
           <div className="chart-container">
             <Bar data={{
-              labels: ['PUTIH', 'PRAMUKA', 'LOKASI', 'GUDEP'],
+              labels: ['PUTIH', 'PRAMUKA', 'LOKASI', 'GUDEP', 'PMI'],
               datasets: [{
                 label: 'Kuantitas (Pcs)',
                 data: [
                   categoryTotals.PUTIH || 0,
                   categoryTotals.PRAMUKA || 0,
                   categoryTotals.LOKASI || 0,
-                  categoryTotals.GUDEP || 0
+                  categoryTotals.GUDEP || 0,
+                  categoryTotals.PMI || 0
                 ],
-                backgroundColor: ['#6366F1', '#F59E0B', '#10B981', '#8B5CF6'],
+                backgroundColor: ['#6366F1', '#F59E0B', '#10B981', '#8B5CF6', '#E11D48'],
                 borderRadius: 6
               }]
             }} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }} />

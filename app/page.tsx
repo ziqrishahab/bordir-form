@@ -8,7 +8,8 @@ const categoriesConfig = {
   PUTIH: { label: 'Bordir Putih (Nama Siswa)', placeholder: '(Contoh: HAFSYAH)', color: 'indigo' },
   PRAMUKA: { label: 'Bordir Pramuka (Nama Cokelat)', placeholder: '(Contoh: FAHRU)', color: 'amber' },
   LOKASI: { label: 'Bordir Lokasi / Bet Sekolah', placeholder: '(Contoh: SDN KEDOYA 05)', color: 'green' },
-  GUDEP: { label: 'Bordir Gudep (Nomor Ambalan)', placeholder: '(Contoh: 05 - 142)', color: 'red' }
+  GUDEP: { label: 'Bordir Gudep (Nomor Ambalan)', placeholder: '(Contoh: 05 - 142)', color: 'red' },
+  PMI: { label: 'Bordir PMI (Nama Merah)', placeholder: '(Contoh: ANDI)', color: 'rose' }
 };
 
 export default function FormPesanan() {
@@ -17,12 +18,13 @@ export default function FormPesanan() {
   const [whatsapp, setWhatsapp] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [active, setActive] = useState({ PUTIH: false, PRAMUKA: false, LOKASI: false, GUDEP: false });
+  const [active, setActive] = useState({ PUTIH: false, PRAMUKA: false, LOKASI: false, GUDEP: false, PMI: false });
   const [items, setItems] = useState<Record<string, { ejaan: string, qty: number }[]>>({
     PUTIH: [{ ejaan: '', qty: 1 }],
     PRAMUKA: [{ ejaan: '', qty: 1 }],
     LOKASI: [{ ejaan: '', qty: 1 }],
-    GUDEP: [{ ejaan: '', qty: 1 }]
+    GUDEP: [{ ejaan: '', qty: 1 }],
+    PMI: [{ ejaan: '', qty: 1 }]
   });
 
   const toggleCategory = (cat: string) => {
@@ -65,7 +67,7 @@ export default function FormPesanan() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const rincian: any = { PUTIH: [], PRAMUKA: [], LOKASI: [], GUDEP: [] };
+    const rincian: any = { PUTIH: [], PRAMUKA: [], LOKASI: [], GUDEP: [], PMI: [] };
     let totalItemsAdded = 0;
 
     Object.keys(active).forEach(catKey => {
@@ -115,6 +117,7 @@ export default function FormPesanan() {
       case 'PRAMUKA': return { border: 'border-amber-200/80', bgOuter: 'bg-amber-50/30', textChecked: 'text-amber-600', ring: 'focus:ring-amber-500', badgeBg: 'bg-amber-100', badgeText: 'text-amber-800', expandBg: 'bg-amber-50/40', btnAdd: 'text-amber-800 hover:text-amber-950' };
       case 'LOKASI': return { border: 'border-emerald-200/80', bgOuter: 'bg-emerald-50/30', textChecked: 'text-emerald-600', ring: 'focus:ring-emerald-500', badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-800', expandBg: 'bg-emerald-50/40', btnAdd: 'text-emerald-800 hover:text-emerald-950' };
       case 'GUDEP': return { border: 'border-red-200/80', bgOuter: 'bg-red-50/30', textChecked: 'text-red-600', ring: 'focus:ring-red-500', badgeBg: 'bg-red-100', badgeText: 'text-red-800', expandBg: 'bg-red-50/40', btnAdd: 'text-red-800 hover:text-red-950' };
+      case 'PMI': return { border: 'border-rose-200/80', bgOuter: 'bg-rose-50/30', textChecked: 'text-rose-600', ring: 'focus:ring-rose-500', badgeBg: 'bg-rose-100', badgeText: 'text-rose-800', expandBg: 'bg-rose-50/40', btnAdd: 'text-rose-800 hover:text-rose-950' };
       default: return { border: 'border-slate-200', bgOuter: 'bg-slate-50', textChecked: 'text-slate-600', ring: 'focus:ring-slate-500', badgeBg: 'bg-slate-100', badgeText: 'text-slate-700', expandBg: 'bg-slate-50', btnAdd: 'text-slate-700 hover:text-slate-900' };
     }
   };
