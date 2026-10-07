@@ -148,7 +148,7 @@ export default function FormPesanan() {
           <ul className="text-sm text-indigo-800/90 space-y-3 font-medium">
             <li className="flex items-start gap-3">
               <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">1</span>
-              <span><strong className="text-indigo-900">Isi Data Pemesan:</strong> Masukkan nama dan nomor WhatsApp yang aktif.</span>
+              <span><strong className="text-indigo-900">Isi Data Pemesan:</strong> Masukkan <strong className="text-indigo-900">NAMA PEMESAN</strong>(Bukan Nama yang ingin di bordir) dan nomor WhatsApp yang aktif.</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">2</span>
@@ -156,7 +156,7 @@ export default function FormPesanan() {
             </li>
             <li className="flex items-start gap-3">
               <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">3</span>
-              <span><strong className="text-indigo-900">Ketik Ejaan:</strong> Masukkan ejaan bordirnya. Jika memesan banyak nama yang berbeda di kategori yang sama, klik tulisan biru <strong className="text-indigo-700">"+ Tambah Baris"</strong> di bagian bawah, Jangan lupa set jumlah pesanan untuk setiap jenis bordir jika pesanan per bordirnya lebih dari satu</span>
+              <span><strong className="text-indigo-900">Ketik Ejaan:</strong> Masukkan ejaan bordirnya. Jika memesan banyak nama yang berbeda di kategori yang sama, klik tulisan biru <strong className="text-indigo-700">"+ Tambah Baris"</strong> di bagian bawah, Jangan lupa set jumlah pesanan untuk setiap jenis bordir jika pesanan per bordirnya lebih dari satu.</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">4</span>
