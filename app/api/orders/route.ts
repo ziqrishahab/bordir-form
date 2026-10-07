@@ -24,6 +24,29 @@ export async function POST(request: Request) {
 
         if (error) throw error;
 
+        // --- Kirim Notifikasi via ntfy ---
+        try {
+            let totalItems = 0;
+            Object.values(rincian || {}).forEach((items: any) => {
+                items.forEach((it: any) => { totalItems += it.qty; });
+            });
+
+            const message = `Pelanggan: ${pemesan}\nWhatsApp: ${whatsapp}\nTotal Pesanan: ${totalItems} item\n\nSegera cek dashboard admin untuk melihat rincian bordir!`;
+            
+            await fetch('https://ntfy.sh/notif-bordir-abah-secret-5658533', {
+                method: 'POST',
+                body: message,
+                headers: {
+                    'Title': '🔔 Pesanan Baru Masuk!',
+                    'Priority': 'high',
+                    'Tags': 'bell'
+                }
+            });
+        } catch (notifErr) {
+            console.error('Ntfy error logic:', notifErr);
+        }
+        // ---------------------------------
+
         return NextResponse.json({ success: true, data }, { status: 201 });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500 });
