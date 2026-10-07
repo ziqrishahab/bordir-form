@@ -128,7 +128,19 @@ export default function AdminDashboard() {
   };
 
   const getWhatsAppUrl = (order: any) => {
-    const text = `Halo Kak ${order.pemesan},\n\nPesanan bordir kamu di *Toko Seragam Harapan Abah* sudah *SELESAI* dikerjakan, Untuk pengambilan bordirnya silahkan datang ke toko di jam 7 Malam ya kak!\n\nTerima kasih sudah memesan!`;
+    let rincianText = '';
+    if (order.rincian) {
+      Object.entries(order.rincian).forEach(([cat, items]: [string, any]) => {
+        if (items && items.length > 0) {
+          rincianText += `\n*Bordir ${cat}*\n`;
+          items.forEach((it: any) => {
+            rincianText += `- ${it.ejaan} (${it.qty} pcs)\n`;
+          });
+        }
+      });
+    }
+
+    const text = `Halo Kak ${order.pemesan},\n\nPesanan bordir kamu di *Toko Seragam Harapan Abah* sudah *SELESAI* dikerjakan.\n\nBerikut rincian pesanannya:${rincianText}\nUntuk pengambilan bordirnya silahkan datang ke toko di jam 7 Malam ya kak!\n\nTerima kasih sudah memesan!`;
     return `https://wa.me/${order.whatsapp}?text=${encodeURIComponent(text)}`;
   };
 
