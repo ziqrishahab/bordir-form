@@ -47,6 +47,8 @@ export default function AdminDashboard() {
 
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   // Edit Modal State
   const [editModal, setEditModal] = useState<{ isOpen: boolean, id: string, pemesan: string, wa: string }>({
@@ -182,6 +184,9 @@ export default function AdminDashboard() {
     return matchQuery && matchStatus;
   });
 
+  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+  const paginatedOrders = filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   // Analytics Data
   const statusCounts = { Proses: 0, Selesai: 0 };
   const categoryTotals = { PUTIH: 0, PRAMUKA: 0, LOKASI: 0, GUDEP: 0, PMI: 0 };
@@ -247,11 +252,11 @@ export default function AdminDashboard() {
 
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
           <div className="relative flex-grow">
-            <input type="text" placeholder="Cari Nama Pemesan / Nomor WhatsApp..." className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" value={search} onChange={e => setSearch(e.target.value)} />
+            <input type="text" placeholder="Cari Nama Pemesan / Nomor WhatsApp..." className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select className="flex-1 sm:flex-none min-w-40 px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white cursor-pointer focus:outline-none" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+            <select className="flex-1 sm:flex-none min-w-40 px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white cursor-pointer focus:outline-none" value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setCurrentPage(1); }}>
               <option value="Semua">Semua Status</option>
               <option value="Proses">Sedang Proses</option>
               <option value="Selesai">Sudah Selesai</option>
@@ -305,7 +310,7 @@ export default function AdminDashboard() {
               ) : filteredOrders.length === 0 ? (
                 <tr><td colSpan={6} className="p-8 text-center text-slate-400">Tidak ada data pesanan yang cocok.</td></tr>
               ) : (
-                filteredOrders.map(o => {
+                paginatedOrders.map(o => {
                   const totalQty = computeTotalQty(o.rincian);
                   const itemBadges = buildItemBadges(o.rincian);
                   const isDone = o.status === 'Selesai';
@@ -354,7 +359,7 @@ export default function AdminDashboard() {
           ) : filteredOrders.length === 0 ? (
             <div className="p-8 text-center text-slate-400 text-sm">Tidak ada data pesanan yang cocok.</div>
           ) : (
-            filteredOrders.map(o => {
+            paginatedOrders.map(o => {
               const isDone = o.status === 'Selesai';
               const totalQty = computeTotalQty(o.rincian);
               const itemBadges = buildItemBadges(o.rincian);
@@ -398,6 +403,32 @@ export default function AdminDashboard() {
             })
           )}
         </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="p-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white text-xs font-medium">
+            <span className="text-slate-500">
+              Menampilkan {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredOrders.length)} dari {filteredOrders.length} pesanan
+            </span>
+            <div className="flex items-center gap-1">
+              <button 
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-slate-700"
+              >
+                Prev
+              </button>
+              <span className="px-3 py-1.5 text-slate-700 font-bold">Hal {currentPage} / {totalPages}</span>
+              <button 
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-slate-700"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">

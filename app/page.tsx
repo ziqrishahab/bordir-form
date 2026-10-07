@@ -182,11 +182,18 @@ export default function FormPesanan() {
                                   }} />
                                 </div>
                               ) : (
-                                <input type="text" className="w-full sm:flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 uppercase" placeholder={config.placeholder} value={item.ejaan} onChange={e => updateRow(catKey, rowIdx, 'ejaan', e.target.value.toUpperCase())} />
+                                <input type="text" className="w-full sm:flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 uppercase" placeholder={config.placeholder} value={item.ejaan} onChange={e => {
+                                  let val = e.target.value.toUpperCase();
+                                  if (['PUTIH', 'PRAMUKA', 'PMI'].includes(catKey) && /\d/.test(val)) {
+                                    alert(`Kategori ${config.label} tidak boleh menggunakan angka!`);
+                                    val = val.replace(/\d/g, '');
+                                  }
+                                  updateRow(catKey, rowIdx, 'ejaan', val);
+                                }} />
                               )}
                               <div className="flex items-center justify-between sm:justify-start gap-2">
                                 <div className="flex items-center gap-1">
-                                  <span className="text-[11px] text-slate-500">Qty:</span>
+                                  <span className="text-[11px] text-slate-500">Jumlah:</span>
                                   <input type="number" min="1" className="w-16 px-2 py-1 border border-slate-300 rounded-md text-center text-xs font-bold" value={item.qty} onChange={e => updateRow(catKey, rowIdx, 'qty', parseInt(e.target.value) || 1)} />
                                   <span className="text-[11px] text-slate-500">pcs</span>
                                 </div>
