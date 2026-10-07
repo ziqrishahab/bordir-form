@@ -27,9 +27,13 @@ export async function POST(request: Request) {
         // --- Kirim Notifikasi via ntfy ---
         try {
             let totalItems = 0;
-            Object.values(rincian || {}).forEach((items: any) => {
-                items.forEach((it: any) => { totalItems += it.qty; });
-            });
+            if (rincian && typeof rincian === 'object') {
+                Object.values(rincian).forEach((items: any) => {
+                    if (Array.isArray(items)) {
+                        items.forEach((it: any) => { totalItems += parseInt(it.qty) || 0; });
+                    }
+                });
+            }
 
             const message = `Pelanggan: ${pemesan}\nWhatsApp: ${whatsapp}\nTotal Pesanan: ${totalItems} item\n\nSegera cek dashboard admin untuk melihat rincian bordir!`;
             
@@ -37,7 +41,8 @@ export async function POST(request: Request) {
                 method: 'POST',
                 body: message,
                 headers: {
-                    'Title': '🔔 Pesanan Baru Masuk!',
+                    // PENTING: Node.js fetch error jika ada emoji (non-ASCII) di dalam Header HTTP.
+                    'Title': 'Pesanan Baru Masuk!',
                     'Priority': 'high',
                     'Tags': 'bell'
                 }
