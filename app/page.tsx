@@ -207,9 +207,12 @@ export default function FormPesanan() {
                                     const val1 = e.target.value.replace(/\D/g, '');
                                     const val2 = item.ejaan.includes('-') ? item.ejaan.split('-')[1].trim() : '';
                                     updateRow(catKey, rowIdx, 'ejaan', `${val1} - ${val2}`);
+                                    if (val1.length === 2) {
+                                      document.getElementById(`gudep-part2-${rowIdx}`)?.focus();
+                                    }
                                   }} />
                                   <span className="text-slate-400 font-bold">-</span>
-                                  <input type="text" maxLength={3} className="w-20 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-red-500 text-center font-mono" placeholder="142" value={item.ejaan.includes('-') ? item.ejaan.split('-')[1].trim() : ''} onChange={e => {
+                                  <input id={`gudep-part2-${rowIdx}`} type="text" maxLength={3} className="w-20 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-red-500 text-center font-mono" placeholder="142" value={item.ejaan.includes('-') ? item.ejaan.split('-')[1].trim() : ''} onChange={e => {
                                     const val1 = item.ejaan.includes('-') ? item.ejaan.split('-')[0].trim() : item.ejaan.trim();
                                     const val2 = e.target.value.replace(/\D/g, '');
                                     updateRow(catKey, rowIdx, 'ejaan', `${val1} - ${val2}`);
