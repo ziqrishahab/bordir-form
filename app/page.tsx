@@ -17,6 +17,8 @@ export default function FormPesanan() {
   const [pemesan, setPemesan] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState<any>(null);
 
   const [active, setActive] = useState({ PUTIH: false, PRAMUKA: false, LOKASI: false, GUDEP: false, PMI: false });
   const [items, setItems] = useState<Record<string, { ejaan: string, qty: number }[]>>({
@@ -64,7 +66,7 @@ export default function FormPesanan() {
     return cleaned;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleReview = (e: React.FormEvent) => {
     e.preventDefault();
 
     const rincian: any = { PUTIH: [], PRAMUKA: [], LOKASI: [], GUDEP: [], PMI: [] };
@@ -89,14 +91,20 @@ export default function FormPesanan() {
       return;
     }
 
-    setLoading(true);
     const formattedWA = formatWA(whatsapp);
+    setPendingPayload({ pemesan, whatsapp: formattedWA, rincian });
+    setShowConfirm(true);
+  };
+
+  const confirmSubmit = async () => {
+    if (!pendingPayload) return;
+    setLoading(true);
 
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pemesan, whatsapp: formattedWA, rincian })
+        body: JSON.stringify(pendingPayload)
       });
 
       if (!res.ok) {
@@ -105,10 +113,11 @@ export default function FormPesanan() {
       }
 
       alert('Pesanan berhasil disimpan!');
-      router.push('/orders?wa=' + formattedWA);
+      router.push('/orders?wa=' + pendingPayload.whatsapp);
     } catch (err: any) {
       alert(err.message);
       setLoading(false);
+      setShowConfirm(false);
     }
   };
 
@@ -131,7 +140,32 @@ export default function FormPesanan() {
           <p className="text-xs text-slate-500 mt-1">Pilih kategori bordir yang dibutuhkan, centang untuk membuka form input, dan tambahkan baris nama sesuai kebutuhan.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Panduan Singkat */}
+        <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4 sm:p-5 shadow-sm">
+          <h3 className="text-sm font-bold text-indigo-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+            Panduan Cepat Pemesanan
+          </h3>
+          <ul className="text-sm text-indigo-800/90 space-y-3 font-medium">
+            <li className="flex items-start gap-3">
+              <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">1</span>
+              <span><strong className="text-indigo-900">Isi Data Pemesan:</strong> Masukkan nama dan nomor WhatsApp yang aktif.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">2</span>
+              <span><strong className="text-indigo-900">Pilih Jenis Bordir:</strong> Centang kotak kategori bordir (misal: Bordir Putih). Kamu bisa memilih lebih dari satu kategori.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">3</span>
+              <span><strong className="text-indigo-900">Ketik Ejaan:</strong> Masukkan ejaan bordirnya. Jika memesan banyak nama yang berbeda di kategori yang sama, klik tulisan biru <strong className="text-indigo-700">"+ Tambah Baris"</strong> di bagian bawah, Jangan lupa set jumlah pesanan untuk setiap jenis bordir.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="font-extrabold bg-indigo-200/80 text-indigo-900 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-xs">4</span>
+              <span><strong className="text-indigo-900">Konfirmasi Pesanan</strong> Jika sudah selesai mengisi ejaan,silahkan klik tombol <strong className="text-indigo-700">"Kirim Pesanan Baru"</strong> di bagian bawah.</span>
+            </li>
+          </ul>
+        </div>
+
+        <form onSubmit={handleReview} className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nama Pemesan<span className="text-rose-500">*</span></label>
@@ -184,9 +218,16 @@ export default function FormPesanan() {
                               ) : (
                                 <input type="text" className="w-full sm:flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 uppercase" placeholder={config.placeholder} value={item.ejaan} onChange={e => {
                                   let val = e.target.value.toUpperCase();
-                                  if (['PUTIH', 'PRAMUKA', 'PMI'].includes(catKey) && /\d/.test(val)) {
-                                    alert(`Kategori ${config.label} tidak boleh menggunakan angka!`);
-                                    val = val.replace(/\d/g, '');
+                                  if (['PUTIH', 'PRAMUKA', 'PMI'].includes(catKey)) {
+                                    if (/\d/.test(val)) {
+                                      alert(`Kategori ${config.label} tidak boleh menggunakan angka!`);
+                                      val = val.replace(/\d/g, '');
+                                    }
+                                    const words = val.trimStart().split(/\s+/);
+                                    if (words.length > 2) {
+                                      alert(`Nama untuk bordir ${catKey} terlalu panjang (maksimal 2 kata).\n\nSilakan disingkat. Contoh: "M.BAMBANG ISKANDAR" atau "AJI PRAMUDYA.S"`);
+                                      val = words.slice(0, 2).join(' ') + ' ';
+                                    }
                                   }
                                   updateRow(catKey, rowIdx, 'ejaan', val);
                                 }} />
@@ -195,7 +236,6 @@ export default function FormPesanan() {
                                 <div className="flex items-center gap-1">
                                   <span className="text-[11px] text-slate-500">Jumlah:</span>
                                   <input type="number" min="1" className="w-16 px-2 py-1 border border-slate-300 rounded-md text-center text-xs font-bold" value={item.qty} onChange={e => updateRow(catKey, rowIdx, 'qty', parseInt(e.target.value) || 1)} />
-                                  <span className="text-[11px] text-slate-500">pcs</span>
                                 </div>
                                 <button type="button" onClick={() => removeRow(catKey, rowIdx)} className="px-2 py-1 text-xs text-rose-600 hover:text-rose-800 font-bold hover:bg-rose-50 rounded transition">
                                   Hapus
@@ -215,11 +255,83 @@ export default function FormPesanan() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading} className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition disabled:opacity-50">
-            {loading ? 'Menyimpan...' : 'Kirim Pesanan Baru'}
+          <button type="submit" className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition">
+            Kirim Pesanan Baru
           </button>
         </form>
       </div>
+
+      {showConfirm && pendingPayload && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 flex flex-col max-h-[90vh]">
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3 mb-4 shrink-0">
+              <h3 className="text-base font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                Konfirmasi Pesanan
+              </h3>
+            </div>
+
+            <div className="overflow-y-auto custom-scrollbar pr-2 mb-4 space-y-4">
+              <p className="text-sm text-slate-600 bg-amber-50 border border-amber-100 p-3 rounded-lg">
+                Harap periksa kembali ejaan nama dengan teliti agar tidak terjadi kesalahan bordir.
+              </p>
+
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                <div className="flex gap-2 text-sm">
+                  <span className="w-20 text-slate-500 font-semibold shrink-0">Pemesan</span>
+                  <span className="font-bold text-slate-900">: {pendingPayload.pemesan}</span>
+                </div>
+                <div className="flex gap-2 text-sm">
+                  <span className="w-20 text-slate-500 font-semibold shrink-0">WhatsApp</span>
+                  <span className="font-mono font-bold text-indigo-600">: {pendingPayload.whatsapp}</span>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-bold uppercase text-slate-500 mb-2 tracking-wider">Rincian Bordir:</h4>
+                <div className="space-y-3">
+                  {Object.entries(pendingPayload.rincian).map(([cat, items]: [string, any]) => {
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={cat} className="border border-slate-200 rounded-lg overflow-hidden">
+                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-200 text-xs font-bold text-slate-700">
+                          {cat}
+                        </div>
+                        <ul className="divide-y divide-slate-100">
+                          {items.map((it: any, idx: number) => (
+                            <li key={idx} className="px-3 py-2 flex justify-between items-center bg-white">
+                              <span className="text-sm font-bold text-slate-900">{it.ejaan}</span>
+                              <span className="text-xs font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">Jumlah: {it.qty}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setShowConfirm(false)}
+                className="px-4 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition disabled:opacity-50"
+              >
+                Cek Lagi / Edit
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={confirmSubmit}
+                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-sm disabled:opacity-50"
+              >
+                {loading ? 'Menyimpan...' : 'Ya, Kirim Sekarang'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
