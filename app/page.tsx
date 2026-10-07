@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 
 
 const categoriesConfig = {
-  PUTIH: { label: 'Bordir Putih (Nama Siswa)', placeholder: '(Contoh: HAFSYAH)', color: 'indigo' },
-  PRAMUKA: { label: 'Bordir Pramuka (Nama Cokelat)', placeholder: '(Contoh: FAHRU)', color: 'amber' },
-  LOKASI: { label: 'Bordir Lokasi / Bet Sekolah', placeholder: '(Contoh: SDN KEDOYA 05)', color: 'green' },
-  GUDEP: { label: 'Bordir Gudep (Nomor Ambalan)', placeholder: '(Contoh: 05 - 142)', color: 'red' },
-  PMI: { label: 'Bordir PMI (Nama Merah)', placeholder: '(Contoh: ANDI)', color: 'rose' }
+  PUTIH: { label: 'Bordir Putih Hitam (Nama Siswa)', placeholder: '(Contoh: HAFSYAH)', color: 'indigo' },
+  PRAMUKA: { label: 'Bordir Cokelat Hitam Pramuka (Nama Siswa / Nama Pahlawan)', placeholder: '(Contoh: FAHRU)', color: 'amber' },
+  LOKASI: { label: 'Bordir Lokasi / Bet Sekolah Hitam Putih', placeholder: '(Contoh: SDN KEDOYA 05)', color: 'green' },
+  GUDEP: { label: 'Bordir Gudep Merah Putih (Nomor Ambalan)', placeholder: '(Contoh: 05 - 142)', color: 'red' },
+  PMI: { label: 'Bordir PMI Merah Putih (Nama Siswa)', placeholder: '(Contoh: ANDI)', color: 'rose' }
 };
 
 export default function FormPesanan() {
