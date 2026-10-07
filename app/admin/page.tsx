@@ -140,7 +140,7 @@ export default function AdminDashboard() {
       });
     }
 
-    const text = `Halo Kak ${order.pemesan},\n\nPesanan bordir kamu di *Toko Seragam Harapan Abah* sudah *SELESAI* dikerjakan.\n\nBerikut rincian pesanannya:${rincianText}\nUntuk pengambilan bordirnya silahkan datang ke toko di jam 7 Malam ya kak!\n\nTerima kasih sudah memesan!`;
+    const text = `Halo Kak ${order.pemesan},\n\nPesanan bordir kamu di *Toko Seragam Harapan Abah / Toko Aneka Buana* sudah *SELESAI* dikerjakan.\n\nBerikut rincian pesanannya:${rincianText}\nUntuk pengambilan bordirnya silahkan datang ke toko di jam 7 Malam ya kak!\n\nTerima kasih sudah memesan!`;
     return `https://wa.me/${order.whatsapp}?text=${encodeURIComponent(text)}`;
   };
 
