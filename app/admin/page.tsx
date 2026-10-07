@@ -112,19 +112,24 @@ export default function AdminDashboard() {
     if (isAuth) fetchOrders();
   }, [isAuth]);
 
-  const toggleOrderStatus = async (id: string, currentStatus: string) => {
-    const newStatus = currentStatus === 'Proses' ? 'Selesai' : 'Proses';
+  const toggleOrderStatus = async (order: any) => {
+    const newStatus = order.status === 'Proses' ? 'Selesai' : 'Proses';
     try {
       const res = await fetch('/api/orders', {
         method: 'PATCH',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ id, status: newStatus })
+        body: JSON.stringify({ id: order.id, status: newStatus })
       });
       if (res.status === 401) { alert('Sesi berakhir, silakan login ulang.'); lockSession(); return; }
       fetchOrders();
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const getWhatsAppUrl = (order: any) => {
+    const text = `Halo Kak ${order.pemesan},\n\nPesanan bordir kamu di *Toko Seragam Harapan Abah* sudah *SELESAI* dikerjakan dan siap diambil ya!\n\nTerima kasih sudah memesan!`;
+    return `https://wa.me/${order.whatsapp}?text=${encodeURIComponent(text)}`;
   };
 
   const deleteOrder = async (id: string) => {
@@ -334,9 +339,18 @@ export default function AdminDashboard() {
                         )}
                       </td>
                       <td className="p-3.5 text-right space-x-1 whitespace-nowrap">
-                        <button onClick={() => toggleOrderStatus(o.id, o.status)} className={`${isDone ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-700'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition shadow-sm`}>
+                        <button onClick={() => toggleOrderStatus(o)} className={`${isDone ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-700'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition shadow-sm`}>
                           {isDone ? 'Kembalikan' : 'Mark Selesai'}
                         </button>
+                        {isDone ? (
+                          <a href={getWhatsAppUrl(o)} target="_blank" rel="noopener noreferrer" className="inline-block px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition shadow-sm bg-teal-500 hover:bg-teal-600 text-white text-center">
+                            WA
+                          </a>
+                        ) : (
+                          <button disabled className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition shadow-sm bg-slate-100 text-slate-300 cursor-not-allowed">
+                            WA
+                          </button>
+                        )}
                         <button onClick={() => setEditModal({ isOpen: true, id: o.id, pemesan: o.pemesan, wa: o.whatsapp })} className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-2 py-1.5 rounded-lg text-[11px] font-bold transition">
                           Edit
                         </button>
@@ -388,10 +402,19 @@ export default function AdminDashboard() {
                   )}
 
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                    <button onClick={() => toggleOrderStatus(o.id, o.status)} className={`flex-1 min-w-24 ${isDone ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-700'} px-2.5 py-2 rounded-lg text-[11px] font-bold transition shadow-sm`}>
+                    <button onClick={() => toggleOrderStatus(o)} className={`flex-1 min-w-20 ${isDone ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-700'} px-2.5 py-2 rounded-lg text-[11px] font-bold transition shadow-sm`}>
                       {isDone ? 'Kembalikan' : 'Mark Selesai'}
                     </button>
-                    <button onClick={() => setEditModal({ isOpen: true, id: o.id, pemesan: o.pemesan, wa: o.whatsapp })} className="flex-1 min-w-24 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-2 py-2 rounded-lg text-[11px] font-bold transition">
+                    {isDone ? (
+                      <a href={getWhatsAppUrl(o)} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-20 px-2.5 py-2 rounded-lg text-[11px] font-bold transition shadow-sm bg-teal-500 hover:bg-teal-600 text-white text-center">
+                        Kirim WA
+                      </a>
+                    ) : (
+                      <button disabled className="flex-1 min-w-20 px-2.5 py-2 rounded-lg text-[11px] font-bold transition shadow-sm bg-slate-100 text-slate-300 cursor-not-allowed">
+                        Kirim WA
+                      </button>
+                    )}
+                    <button onClick={() => setEditModal({ isOpen: true, id: o.id, pemesan: o.pemesan, wa: o.whatsapp })} className="flex-1 min-w-20 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-2 py-2 rounded-lg text-[11px] font-bold transition">
                       Edit
                     </button>
                     <button onClick={() => deleteOrder(o.id)} className="flex-1 min-w-24 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 px-2 py-2 rounded-lg text-[11px] font-bold transition">
@@ -411,7 +434,7 @@ export default function AdminDashboard() {
               Menampilkan {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredOrders.length)} dari {filteredOrders.length} pesanan
             </span>
             <div className="flex items-center gap-1">
-              <button 
+              <button
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-slate-700"
@@ -419,7 +442,7 @@ export default function AdminDashboard() {
                 Prev
               </button>
               <span className="px-3 py-1.5 text-slate-700 font-bold">Hal {currentPage} / {totalPages}</span>
-              <button 
+              <button
                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-slate-700"
