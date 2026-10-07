@@ -178,13 +178,20 @@ export default function AdminDashboard() {
 
   const exportCSV = () => {
     if (orders.length === 0) return alert('Tidak ada data');
-    let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Nama Pemesan,WhatsApp,Status,Total Item,Tanggal Selesai\n";
+    let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Nama Pemesan,WhatsApp,Status,Total Item,Rincian Bordir,Tanggal Selesai\n";
     orders.forEach(o => {
       let totalQty = 0;
-      Object.values(o.rincian || {}).forEach((items: any) => {
-        items.forEach((it: any) => totalQty += it.qty);
+      let rincianArr: string[] = [];
+      Object.entries(o.rincian || {}).forEach(([cat, items]: [string, any]) => {
+        items.forEach((it: any) => {
+          totalQty += it.qty;
+          rincianArr.push(`${cat}: ${it.ejaan} (${it.qty})`);
+        });
       });
-      csvContent += `"${o.id}","${o.created_at}","${o.pemesan}","${o.whatsapp}","${o.status}","${totalQty}","${o.selesai_at || ''}"\n`;
+      const rincianStr = rincianArr.join(" | ");
+      // Menggunakan trik ="nomor" agar Excel membacanya sebagai teks murni, bukan angka scientific
+      const waStr = `="${o.whatsapp}"`;
+      csvContent += `"${o.id}","${o.created_at}","${o.pemesan}",${waStr},"${o.status}","${totalQty}","${rincianStr}","${o.selesai_at || ''}"\n`;
     });
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
