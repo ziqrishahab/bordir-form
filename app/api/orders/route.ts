@@ -27,24 +27,29 @@ export async function POST(request: Request) {
         // --- Kirim Notifikasi via ntfy ---
         try {
             let totalItems = 0;
+            let detailStr = "";
+            
             if (rincian && typeof rincian === 'object') {
-                Object.values(rincian).forEach((items: any) => {
-                    if (Array.isArray(items)) {
-                        items.forEach((it: any) => { totalItems += parseInt(it.qty) || 0; });
+                Object.entries(rincian).forEach(([cat, items]: [string, any]) => {
+                    if (Array.isArray(items) && items.length > 0) {
+                        detailStr += `\n[${cat}]`;
+                        items.forEach((it: any) => { 
+                            totalItems += parseInt(it.qty) || 0; 
+                            detailStr += `\n- ${it.ejaan} (${it.qty} pcs)`;
+                        });
                     }
                 });
             }
 
-            const message = `Pelanggan: ${pemesan}\nWhatsApp: ${whatsapp}\nTotal Pesanan: ${totalItems} item\n\nSegera cek dashboard admin untuk melihat rincian bordir!`;
+            const message = `Pemesan: ${pemesan}\nWA: ${whatsapp}\nTotal: ${totalItems} Item\n\nRincian Pesanan:${detailStr}`;
             
             await fetch('https://ntfy.sh/notif-bordir-abah-secret-5658533', {
                 method: 'POST',
                 body: message,
                 headers: {
                     // PENTING: Node.js fetch error jika ada emoji (non-ASCII) di dalam Header HTTP.
-                    'Title': 'Pesanan Baru Masuk!',
-                    'Priority': 'high',
-                    'Tags': 'bell'
+                    'Title': 'Pesanan Baru Masuk',
+                    'Priority': 'high'
                 }
             });
         } catch (notifErr) {
