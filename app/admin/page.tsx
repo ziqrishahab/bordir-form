@@ -55,6 +55,8 @@ export default function AdminDashboard() {
     isOpen: false, id: '', pemesan: '', wa: ''
   });
 
+  const [exportModal, setExportModal] = useState({ isOpen: false, startDate: '', endDate: '' });
+
   useEffect(() => {
     if (typeof window !== 'undefined' && localStorage.getItem('adminToken')) {
       setIsAuth(true);
@@ -176,30 +178,74 @@ export default function AdminDashboard() {
     }
   };
 
-  const exportCSV = () => {
-    if (orders.length === 0) return alert('Tidak ada data');
-    let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Nama Pemesan,WhatsApp,Status,Total Item,Rincian Bordir,Tanggal Selesai\n";
-    orders.forEach(o => {
-      let totalQty = 0;
-      let rincianArr: string[] = [];
-      Object.entries(o.rincian || {}).forEach(([cat, items]: [string, any]) => {
-        items.forEach((it: any) => {
-          totalQty += it.qty;
-          rincianArr.push(`${cat}: ${it.ejaan} (${it.qty})`);
-        });
+  const executeExport = (e: React.FormEvent) => {
+    e.preventDefault();
+    let dataToExport = orders;
+
+    if (exportModal.startDate && exportModal.endDate) {
+      const start = new Date(exportModal.startDate);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(exportModal.endDate);
+      end.setHours(23, 59, 59, 999);
+
+      dataToExport = orders.filter(o => {
+        const orderDate = new Date(o.created_at);
+        return orderDate >= start && orderDate <= end;
       });
-      const rincianStr = rincianArr.join(" | ");
-      // Menggunakan trik ="nomor" agar Excel membacanya sebagai teks murni, bukan angka scientific
-      const waStr = `="${o.whatsapp}"`;
-      csvContent += `"${o.id}","${o.created_at}","${o.pemesan}",${waStr},"${o.status}","${totalQty}","${rincianStr}","${o.selesai_at || ''}"\n`;
+    }
+
+    if (dataToExport.length === 0) {
+      alert('Tidak ada data pada rentang tanggal tersebut.');
+      return;
+    }
+
+    const categories = ['PUTIH', 'PRAMUKA', 'LOKASI', 'GUDEP', 'PMI'];
+    let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Nama Pemesan,WhatsApp,Status,Total Item,";
+    categories.forEach(cat => {
+      csvContent += `Qty ${cat},Ejaan ${cat},`;
     });
+    csvContent += "Tanggal Selesai\n";
+
+    dataToExport.forEach(o => {
+      let totalQty = 0;
+      const catData: Record<string, { qty: number, ejaanArr: string[] }> = {
+        PUTIH: { qty: 0, ejaanArr: [] },
+        PRAMUKA: { qty: 0, ejaanArr: [] },
+        LOKASI: { qty: 0, ejaanArr: [] },
+        GUDEP: { qty: 0, ejaanArr: [] },
+        PMI: { qty: 0, ejaanArr: [] }
+      };
+
+      Object.entries(o.rincian || {}).forEach(([cat, items]: [string, any]) => {
+        if (catData[cat]) {
+          items.forEach((it: any) => {
+            totalQty += it.qty;
+            catData[cat].qty += it.qty;
+            catData[cat].ejaanArr.push(`${it.ejaan} (${it.qty})`);
+          });
+        }
+      });
+
+      const waStr = `="${o.whatsapp}"`;
+      csvContent += `"${o.id}","${o.created_at}","${o.pemesan}",${waStr},"${o.status}","${totalQty}",`;
+
+      categories.forEach(cat => {
+        const d = catData[cat];
+        csvContent += `"${d.qty}","${d.ejaanArr.join(' | ')}",`;
+      });
+
+      csvContent += `"${o.selesai_at || ''}"\n`;
+    });
+
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Rekap_${new Date().toISOString().substring(0, 10)}.csv`);
+    const dateStr = exportModal.startDate ? `${exportModal.startDate}_sd_${exportModal.endDate}` : 'SemuaWaktu';
+    link.setAttribute("download", `Rekap_Bordir_${dateStr}.csv`);
     document.body.appendChild(link);
     link.click();
     link.remove();
+    setExportModal({ ...exportModal, isOpen: false });
   };
 
   const filteredOrders = orders.filter(o => {
@@ -285,7 +331,7 @@ export default function AdminDashboard() {
               <option value="Proses">Sedang Proses</option>
               <option value="Selesai">Sudah Selesai</option>
             </select>
-            <button onClick={exportCSV} className="flex-1 sm:flex-none px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-sm transition whitespace-nowrap">
+            <button onClick={() => setExportModal({ isOpen: true, startDate: '', endDate: '' })} className="flex-1 sm:flex-none px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-sm transition whitespace-nowrap">
               Ekspor Excel / CSV
             </button>
           </div>
@@ -530,6 +576,39 @@ export default function AdminDashboard() {
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setEditModal({ ...editModal, isOpen: false })} className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold">Batal</button>
                 <button type="submit" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">Simpan Perubahan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Export */}
+      {exportModal.isOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl border border-slate-200">
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-bold text-slate-900">Ekspor Data Pesanan</h3>
+              <button onClick={() => setExportModal({ ...exportModal, isOpen: false })} className="text-slate-400 hover:text-slate-600 font-bold text-xs uppercase">Batal</button>
+            </div>
+
+            <form onSubmit={executeExport} className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-xs text-slate-500">Pilih rentang tanggal pesanan yang ingin diekspor. Kosongkan jika ingin mengekspor semua data.</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
+                    <input type="date" className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" value={exportModal.startDate} onChange={e => setExportModal({ ...exportModal, startDate: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+                    <input type="date" className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" value={exportModal.endDate} onChange={e => setExportModal({ ...exportModal, endDate: e.target.value })} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onClick={() => setExportModal({ ...exportModal, isOpen: false })} className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold transition">Batal</button>
+                <button type="submit" className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">Unduh Excel</button>
               </div>
             </form>
           </div>
